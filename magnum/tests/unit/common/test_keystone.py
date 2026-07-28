@@ -15,6 +15,8 @@ from unittest import mock
 from oslo_config import fixture
 
 from keystoneauth1 import identity as ka_identity
+from keystonemiddleware import opts as km_opts
+from openstack import exceptions as sdk_exceptions
 
 from magnum.common import exception
 from magnum.common import keystone
@@ -113,3 +115,85 @@ class KeystoneClientTest(base.TestCase):
         ks_client = keystone.KeystoneClientV3(self.ctx)
         self.assertRaises(exception.InvalidParameterValue,
                           ks_client.get_validate_region_name, val)
+
+    def test_get_validate_region_name_not_found_exception(self, mock_conn):
+        key = 'region_name'
+        val = 'RegionOne'
+        CONF.set_override(key, val, 'cinder_client')
+        mock_conn.return_value.identity.regions.side_effect = (
+            sdk_exceptions.NotFoundException('not found'))
+        ks_client = keystone.KeystoneClientV3(self.ctx)
+        self.assertRaises(exception.InvalidParameterValue,
+                          ks_client.get_validate_region_name, val)
+
+    def test_get_validate_region_name_list_failed(self, mock_conn):
+        key = 'region_name'
+        val = 'RegionOne'
+        CONF.set_override(key, val, 'cinder_client')
+        mock_conn.return_value.identity.regions.side_effect = Exception(
+            'boom')
+        ks_client = keystone.KeystoneClientV3(self.ctx)
+        self.assertRaises(exception.RegionsListFailed,
+                          ks_client.get_validate_region_name, val)
+
+    def test_auth_token(self, mock_conn):
+        ks_client = keystone.KeystoneClientV3(self.ctx)
+        ks_client._session = mock.MagicMock()
+        ks_client._session.get_token.return_value = 'fake_token'
+        self.assertEqual('fake_token', ks_client.auth_token)
+        ks_client._session.get_token.assert_called_once_with()
+
+    def test_client_cached(self, mock_conn):
+        ks_client = keystone.KeystoneClientV3(self.ctx)
+        first_client = ks_client.client
+        second_client = ks_client.client
+        self.assertIs(first_client, second_client)
+        mock_conn.assert_called_once_with(session=ks_client.session)
+
+    def test_auth_url_fallback_to_legacy_group(self, mock_conn):
+        for group, opts in km_opts.list_auth_token_opts():
+            CONF.register_opts(opts, group=group)
+        legacy_url = 'http://legacy.test:5000/v3'
+        self.config(www_authenticate_uri=legacy_url,
+                    group=ksconf.CFG_LEGACY_GROUP)
+        self.config(auth_url=None, group=ksconf.CFG_GROUP)
+        ks_client = keystone.KeystoneClientV3(self.ctx)
+        self.assertEqual(legacy_url, ks_client.auth_url)
+
+
+class IsOctaviaEnabledTest(base.TestCase):
+
+    @mock.patch('magnum.common.keystone.KeystoneClientV3', autospec=True)
+    @mock.patch('magnum.common.context.make_admin_context', autospec=True)
+    def test_is_octavia_enabled_true(self, mock_admin_ctx, mock_ks_client):
+        mock_service = mock.MagicMock()
+        mock_service.is_enabled = True
+        mock_ks_client.return_value.client.services.return_value = [
+            mock_service]
+        self.assertTrue(keystone.is_octavia_enabled())
+
+    @mock.patch('magnum.common.keystone.KeystoneClientV3', autospec=True)
+    @mock.patch('magnum.common.context.make_admin_context', autospec=True)
+    def test_is_octavia_enabled_false_when_disabled(self, mock_admin_ctx,
+                                                    mock_ks_client):
+        mock_service = mock.MagicMock()
+        mock_service.is_enabled = False
+        mock_ks_client.return_value.client.services.return_value = [
+            mock_service]
+        self.assertFalse(keystone.is_octavia_enabled())
+
+    @mock.patch('magnum.common.keystone.KeystoneClientV3', autospec=True)
+    @mock.patch('magnum.common.context.make_admin_context', autospec=True)
+    def test_is_octavia_enabled_false_when_no_services(self, mock_admin_ctx,
+                                                       mock_ks_client):
+        mock_ks_client.return_value.client.services.return_value = []
+        self.assertFalse(keystone.is_octavia_enabled())
+
+    @mock.patch('magnum.common.keystone.KeystoneClientV3', autospec=True)
+    @mock.patch('magnum.common.context.make_admin_context', autospec=True)
+    def test_is_octavia_enabled_services_list_failed(self, mock_admin_ctx,
+                                                     mock_ks_client):
+        mock_ks_client.return_value.client.services.side_effect = Exception(
+            'boom')
+        self.assertRaises(exception.ServicesListFailed,
+                          keystone.is_octavia_enabled)

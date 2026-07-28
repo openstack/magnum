@@ -16,6 +16,7 @@ import json
 from unittest import mock
 import uuid
 
+import openstack.exceptions
 from openstack.key_manager.v1 import container as sdk_container
 from unittest.mock import patch
 
@@ -89,6 +90,39 @@ class TestBarbicanCert(base.BaseTestCase):
         self.assertIsNone(cert.get_intermediates())
         self.assertIsNone(cert.get_private_key())
         self.assertIsNone(cert.get_private_key_passphrase())
+
+    def test_barbican_cert_wrong_object_type(self):
+        self.assertRaises(
+            TypeError,
+            bcm.Cert,
+            cert_container="not a container",
+            connection=mock.MagicMock()
+        )
+
+    def test_barbican_cert_wrong_container_type(self):
+        container = self._make_container([])
+        container.type = 'not-a-certificate'
+
+        self.assertRaises(
+            TypeError,
+            bcm.Cert,
+            cert_container=container,
+            connection=mock.MagicMock()
+        )
+
+    def test_barbican_cert_payload_cached(self):
+        container = self._make_container([
+            {'name': 'certificate', 'secret_ref': self.certificate_ref},
+        ])
+        conn = self._make_connection()
+        cert = bcm.Cert(cert_container=container, connection=conn)
+
+        first = cert.get_certificate()
+        second = cert.get_certificate()
+
+        self.assertEqual(self.certificate, first)
+        self.assertEqual(self.certificate, second)
+        conn.get_secret.assert_called_once_with('cert-uuid')
 
 
 class TestBarbicanManager(base.BaseTestCase):
@@ -277,6 +311,56 @@ class TestBarbicanManager(base.BaseTestCase):
         self.assertIsInstance(data, cert_manager.Cert)
 
     @patch('magnum.common.clients.OpenStackClients.barbican')
+    def test_store_cert_failure_rollback_delete_fails(self, mock_barbican):
+        bc = mock.MagicMock()
+
+        cert_secret = mock.MagicMock()
+        cert_secret.secret_ref = self.cert_secret_ref
+        pk_secret = mock.MagicMock()
+        pk_secret.secret_ref = self.pk_secret_ref
+        int_secret = mock.MagicMock()
+        int_secret.secret_ref = self.int_secret_ref
+        pkp_secret = mock.MagicMock()
+        pkp_secret.secret_ref = self.pkp_secret_ref
+
+        bc.create_secret.side_effect = [
+            cert_secret, pk_secret, int_secret, pkp_secret
+        ]
+        bc.create_container.side_effect = (
+            magnum_exc.CertificateStorageException)
+        # Rollback deletion itself fails; this should be swallowed and
+        # logged rather than propagated.
+        bc.delete_secret.side_effect = Exception("delete failed")
+        mock_barbican.return_value = bc
+
+        self.assertRaises(
+            magnum_exc.CertificateStorageException,
+            bcm.CertManager.store_cert,
+            certificate=self.certificate,
+            private_key=self.private_key,
+            intermediates=self.intermediates,
+            private_key_passphrase=self.private_key_passphrase,
+            name=self.name
+        )
+
+        self.assertEqual(4, bc.delete_secret.call_count)
+
+    @patch('magnum.common.clients.OpenStackClients.barbican')
+    def test_get_cert_http_exception(self, mock_barbican):
+        bc = mock.MagicMock()
+        bc.get_container.side_effect = openstack.exceptions.HttpException(
+            'error getting container')
+        mock_barbican.return_value = bc
+
+        self.assertRaises(
+            openstack.exceptions.HttpException,
+            bcm.CertManager.get_cert,
+            cert_ref=self.container_ref,
+        )
+
+        bc.get_container.assert_called_once_with(self.container_uuid)
+
+    @patch('magnum.common.clients.OpenStackClients.barbican')
     def test_delete_cert(self, mock_barbican):
         bc = mock.MagicMock()
         bc.get_container.return_value = self.container
@@ -292,3 +376,20 @@ class TestBarbicanManager(base.BaseTestCase):
         bc.delete_secret.assert_any_call('int-uuid')
         bc.delete_secret.assert_any_call('pkp-uuid')
         bc.delete_container.assert_called_once_with(self.container_uuid)
+
+    @patch('magnum.common.clients.OpenStackClients.barbican')
+    def test_delete_cert_http_exception(self, mock_barbican):
+        bc = mock.MagicMock()
+        bc.get_container.side_effect = openstack.exceptions.HttpException(
+            'error getting container')
+        mock_barbican.return_value = bc
+
+        self.assertRaises(
+            openstack.exceptions.HttpException,
+            bcm.CertManager.delete_cert,
+            cert_ref=self.container_ref,
+        )
+
+        bc.get_container.assert_called_once_with(self.container_uuid)
+        self.assertEqual(0, bc.delete_secret.call_count)
+        self.assertEqual(0, bc.delete_container.call_count)

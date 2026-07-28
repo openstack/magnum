@@ -42,6 +42,29 @@ class UtilsTestCase(base.TestCase):
         self.assertEqual(1300000.0, utils.get_k8s_quantity('1.3E6'))
         self.assertRaises(exception.UnsupportedK8sQuantityFormat,
                           utils.get_k8s_quantity, '1E1E')
+        self.assertEqual(5.0, utils.get_k8s_quantity('5'))
+        self.assertRaises(exception.UnsupportedK8sQuantityFormat,
+                          utils.get_k8s_quantity, 'abc')
+
+    def test_validate_dns(self):
+        dns_list = '8.8.8.8,8.8.4.4'
+        self.assertEqual(dns_list, utils.validate_dns(dns_list))
+
+    def test_validate_dns_single(self):
+        dns_list = '8.8.8.8'
+        self.assertEqual(dns_list, utils.validate_dns(dns_list))
+
+    def test_validate_dns_invalid(self):
+        dns_list = '8.8.8.8,not-an-ip'
+        self.assertRaises(exception.InvalidDNS,
+                          utils.validate_dns, dns_list)
+
+    def test_is_name_safe(self):
+        self.assertTrue(utils.is_name_safe('a-safe-name'))
+
+    def test_is_name_safe_empty(self):
+        self.assertFalse(utils.is_name_safe(''))
+        self.assertFalse(utils.is_name_safe(None))
 
     def test_get_openstasck_ca(self):
         # openstack_ca_file is empty
@@ -187,6 +210,14 @@ grep foo
             utils.execute('foo', run_as_root=False)
             execute_mock.assert_called_once_with('foo', run_as_root=False)
 
+    def test_trycmd(self):
+        with mock.patch.object(
+                processutils, 'trycmd', autospec=True) as trycmd_mock:
+            trycmd_mock.return_value = ('out', 'err')
+            result = utils.trycmd('foo')
+            trycmd_mock.assert_called_once_with('foo')
+            self.assertEqual(('out', 'err'), result)
+
     def test_validate_and_normalize_mac(self):
         mac = 'AA:BB:CC:DD:EE:FF'
         with mock.patch.object(
@@ -261,6 +292,41 @@ class TempFilesTestCase(base.TestCase):
 
         rmtree_mock.assert_called_once_with(tempdir_created)
         self.assertTrue(log_mock.error.called)
+
+
+class RmtreeWithoutRaiseTestCase(base.TestCase):
+
+    @mock.patch.object(shutil, 'rmtree', autospec=True)
+    @mock.patch.object(os.path, 'isdir', autospec=True)
+    def test_rmtree_without_raise_dir_exists(self, isdir_mock, rmtree_mock):
+        isdir_mock.return_value = True
+
+        utils.rmtree_without_raise('/fake/path')
+
+        isdir_mock.assert_called_once_with('/fake/path')
+        rmtree_mock.assert_called_once_with('/fake/path')
+
+    @mock.patch.object(shutil, 'rmtree', autospec=True)
+    @mock.patch.object(os.path, 'isdir', autospec=True)
+    def test_rmtree_without_raise_not_a_dir(self, isdir_mock, rmtree_mock):
+        isdir_mock.return_value = False
+
+        utils.rmtree_without_raise('/fake/path')
+
+        isdir_mock.assert_called_once_with('/fake/path')
+        self.assertFalse(rmtree_mock.called)
+
+    @mock.patch.object(utils, 'LOG', autospec=True)
+    @mock.patch.object(shutil, 'rmtree', autospec=True)
+    @mock.patch.object(os.path, 'isdir', autospec=True)
+    def test_rmtree_without_raise_oserror(self, isdir_mock, rmtree_mock,
+                                          log_mock):
+        isdir_mock.return_value = True
+        rmtree_mock.side_effect = OSError
+
+        utils.rmtree_without_raise('/fake/path')
+
+        self.assertTrue(log_mock.warning.called)
 
 
 class GeneratePasswordTestCase(base.TestCase):
