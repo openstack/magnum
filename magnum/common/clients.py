@@ -84,7 +84,8 @@ class OpenStackClients(object):
             session=session,
             **{'load_balancer_endpoint_override': endpoint}
         )
-        return conn.load_balancer
+        self._octavia = conn.load_balancer
+        return self._octavia
 
     @exception.wrap_keystone_exception
     def glance(self):
