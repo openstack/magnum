@@ -19,6 +19,7 @@ from unittest import mock
 from requests_mock.contrib import fixture
 
 from magnum.common import exception
+from magnum.conductor import monitors
 from magnum.drivers.common import k8s_monitor
 from magnum import objects
 from magnum.objects import fields as m_fields
@@ -371,6 +372,18 @@ class MonitorsTestCase(base.TestCase):
         self.assertEqual(self.k8s_monitor.data['health_status'],
                          m_fields.ClusterHealthStatus.UNKNOWN)
 
+    def test_k8s_monitor_compute_metric_value(self):
+        k8s_metric_spec = 'magnum.drivers.common.k8s_monitor.K8sMonitor.'\
+                          'metrics_spec'
+        with mock.patch(k8s_metric_spec,
+                        new_callable=mock.PropertyMock) as mock_k8s_metric:
+            mock_k8s_metric.return_value = self.test_metrics_spec
+            self.k8s_monitor.metric1_func = mock.MagicMock(
+                return_value='metric1_value')
+            value = self.k8s_monitor.compute_metric_value('metric1')
+            self.assertEqual('metric1_value', value)
+            self.k8s_monitor.metric1_func.assert_called_once_with()
+
     def test_is_magnum_auto_healer_running(self):
         cluster = self.k8s_monitor.cluster
         cluster.labels['auto_healing_enabled'] = True
@@ -391,3 +404,38 @@ class MonitorsTestCase(base.TestCase):
         cluster.labels = {}
         self.k8s_monitor._is_magnum_auto_healer_running()
         self.assertFalse(self.k8s_monitor._is_magnum_auto_healer_running())
+
+
+class CreateMonitorTestCase(base.TestCase):
+
+    @mock.patch('magnum.conductor.monitors.Driver', autospec=True)
+    def test_create_monitor_returns_monitor(self, mock_driver):
+        mock_cluster_driver = mock.MagicMock()
+        mock_driver.get_driver_for_cluster.return_value = mock_cluster_driver
+        mock_monitor = mock.MagicMock()
+        mock_cluster_driver.get_monitor.return_value = mock_monitor
+
+        context = mock.MagicMock()
+        cluster = mock.MagicMock()
+
+        result = monitors.create_monitor(context, cluster)
+
+        mock_driver.get_driver_for_cluster.assert_called_once_with(
+            context, cluster)
+        mock_cluster_driver.get_monitor.assert_called_once_with(
+            context, cluster)
+        self.assertEqual(mock_monitor, result)
+
+    @mock.patch('magnum.conductor.monitors.Driver', autospec=True)
+    def test_create_monitor_returns_none(self, mock_driver):
+        mock_cluster_driver = mock.MagicMock()
+        mock_driver.get_driver_for_cluster.return_value = mock_cluster_driver
+        mock_cluster_driver.get_monitor.return_value = None
+
+        context = mock.MagicMock()
+        cluster = mock.MagicMock()
+        cluster.cluster_template.coe = 'kubernetes'
+
+        result = monitors.create_monitor(context, cluster)
+
+        self.assertIsNone(result)
