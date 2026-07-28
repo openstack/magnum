@@ -12,6 +12,9 @@
 #    License for the specific language governing permissions and limitations
 #    under the License.
 
+import runpy
+from unittest import mock
+
 from oslo_upgradecheck.upgradecheck import Code
 
 from magnum.cmd import status
@@ -32,3 +35,25 @@ class TestUpgradeChecks(base.TestCase):
             else:
                 result = func(self)
             self.assertEqual(Code.SUCCESS, result.code)
+
+    @mock.patch('oslo_upgradecheck.upgradecheck.main', autospec=True)
+    def test_main(self, mock_ug_main):
+        mock_ug_main.return_value = 0
+
+        result = status.main()
+
+        self.assertEqual(0, result)
+        mock_ug_main.assert_called_once_with(
+            status.CONF, project='magnum',
+            upgrade_command=mock.ANY)
+        self.assertIsInstance(
+            mock_ug_main.call_args[1]['upgrade_command'], status.Checks)
+
+    @mock.patch('sys.exit', autospec=True)
+    @mock.patch('oslo_upgradecheck.upgradecheck.main', autospec=True)
+    def test_main_as_script(self, mock_ug_main, mock_exit):
+        mock_ug_main.return_value = 0
+
+        runpy.run_module('magnum.cmd.status', run_name='__main__')
+
+        mock_exit.assert_called_once_with(0)
