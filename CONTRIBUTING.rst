@@ -11,6 +11,14 @@ how we communicate as a community, etc.
 Below will cover the more project specific information you need to get started
 with Magnum.
 
+Reporting a Bug
+~~~~~~~~~~~~~~~
+.. Pretty self explanatory section, link directly to where people should
+   report bugs for your project.
+
+You found an issue and want to make sure we are aware of it? You can do so
+on `Launchpad <https://bugs.launchpad.net/magnum>`_.
+
 Communication
 ~~~~~~~~~~~~~~
 .. This would be a good place to put the channel you chat in as a project;
@@ -38,8 +46,14 @@ New Feature Planning
    stick to a strict schedule when selecting what new features will be reviewed
    for a release.
 
-Magnum is using a dedicated `specs repo
-<https://github.com/openstack/magnum-specs>`_ for feature requirement.
+Magnum uses Blueprints and Specs:
+
+- Create a `Blueprint <https://blueprints.launchpad.net/magnum>`_ if the new
+  feature is complex or substantial (e.g. requires a few Gerrit Changes).
+  Commits should reference the blueprint.
+- Create a `Spec <https://github.com/openstack/magnum-specs>`_ if there are
+  changes to the API.
+- Not all blueprints requires a spec.
 
 Task Tracking
 ~~~~~~~~~~~~~~
@@ -48,14 +62,6 @@ Task Tracking
    group in storyboard?
 
 We track our tasks in `Launchpad <https://bugs.launchpad.net/magnum>`_
-
-Reporting a Bug
-~~~~~~~~~~~~~~~
-.. Pretty self explanatory section, link directly to where people should
-   report bugs for your project.
-
-You found an issue and want to make sure we are aware of it? You can do so
-on `Launchpad <https://bugs.launchpad.net/magnum>`_.
 
 Getting Your Patch Merged
 ~~~~~~~~~~~~~~~~~~~~~~~~~
