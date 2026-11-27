@@ -1,0 +1,21 @@
+{
+   "name":"worker-large",
+   "flavor_id":"m1.large",
+   "node_count":2,
+   "min_node_count":1,
+   "max_node_count":5,
+   "labels":{
+      "availability_zone":"nova"
+   },
+   "merge_labels":true,
+   "node_labels":{
+      "tier":"backend"
+   },
+   "node_taints":[
+      {
+         "key":"dedicated",
+         "value":"backend",
+         "effect":"NoSchedule"
+      }
+   ]
+}

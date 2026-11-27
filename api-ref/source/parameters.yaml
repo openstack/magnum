@@ -20,6 +20,12 @@ clustertemplate_ident:
   required: true
   description: |
     The UUID or name of cluster templates in Magnum.
+nodegroup_ident:
+  type: string
+  in: path
+  required: true
+  description: |
+    The UUID or name of a node group in the cluster.
 project_id:
   type: string
   in: path
@@ -34,6 +40,22 @@ ca_cert_type:
   required: false
   description: |
     The CA certificate type. For Kubernetes, it could be kubelet, etcd or front-proxy.
+limit:
+  type: integer
+  in: query
+  required: false
+  description: |
+    Requests a page size of items. Returns a number of items up to a limit
+    value.
+marker:
+  type: string
+  in: query
+  required: false
+  description: |
+    The UUID of the last-seen item. Use the ``limit`` parameter to make an
+    initial limited request and use the UUID of the last-seen item from the
+    response as the ``marker`` parameter value in a subsequent limited
+    request.
 project_id_query:
   type: string
   in: query
@@ -41,6 +63,25 @@ project_id_query:
   description: |
     Project ID to show stats for. Only admin users can request stats of
     a project other than their own.
+role_query:
+  type: string
+  in: query
+  required: false
+  description: |
+    Only list node groups with the given role, for example ``master`` or
+    ``worker``.
+sort_dir:
+  type: string
+  in: query
+  required: false
+  description: |
+    Sort direction, ``asc`` (default) or ``desc``.
+sort_key:
+  type: string
+  in: query
+  required: false
+  description: |
+    Sort results by this attribute. Default is ``id``.
 
 # Body params
 api_address:
@@ -294,6 +335,12 @@ https_proxy:
   in: body
   required: false
   type: string
+id_nodegroup:
+  description: |
+    The internal ID of the node group.
+  in: body
+  required: true
+  type: integer
 id_s:
   description: |
     The ID of the Magnum service.
@@ -315,6 +362,13 @@ insecure_registry:
   in: body
   required: true
   type: string
+is_default:
+  description: |
+    Whether the node group was created together with the cluster. Default
+    node groups cannot be deleted.
+  in: body
+  required: true
+  type: boolean
 keypair_id:
   description: |
     The name of the SSH keypair to configure in the cluster servers
@@ -332,6 +386,24 @@ labels:
   in: body
   required: false
   type: array
+labels_added:
+  description: |
+    Labels of the node group that the cluster does not have.
+  in: body
+  required: true
+  type: object
+labels_overridden:
+  description: |
+    Labels of the node group whose value differs from the cluster label.
+  in: body
+  required: true
+  type: object
+labels_skipped:
+  description: |
+    Labels of the cluster that the node group does not have.
+  in: body
+  required: true
+  type: object
 links:
   description: |
     Links to the resources in question.
@@ -389,6 +461,27 @@ max_batch_size:
   in: body
   required: false
   type: int
+max_node_count:
+  description: |
+    The maximum number of nodes in the node group, used by autoscaling.
+  in: body
+  required: false
+  type: integer
+merge_labels:
+  description: |
+    Whether to merge the given ``labels`` with the labels of the cluster.
+    Without it, the node group only gets the given labels. Defaults to
+    ``false``.
+  in: body
+  required: false
+  type: boolean
+min_node_count:
+  description: |
+    The minimum number of nodes in the node group, used by autoscaling. The
+    default is 0.
+  in: body
+  required: false
+  type: integer
 mservices:
   description: |
     A list of Magnum services.
@@ -431,13 +524,44 @@ node_count:
   in: body
   required: true
   type: integer
+node_labels:
+  description: |
+    Kubernetes node labels to apply to every node in the node group.
+    Not allowed on ``master`` node groups.
+  in: body
+  required: false
+  type: object
+  min_version: 1.14
+node_taints:
+  description: |
+    Kubernetes node taints to apply to every node in the node group. Each
+    entry is an object with a required ``key``, a required ``effect`` (one
+    of ``NoSchedule``, ``PreferNoSchedule`` or ``NoExecute``) and an
+    optional ``value``. Not allowed on ``master`` node groups.
+  in: body
+  required: false
+  type: array
+  min_version: 1.14
 nodegroup:
   description: |
-    The ID of node group. A node group is a subset of node instances within
-    a cluster that all have the same configuration.
+    The UUID or name of the node group to act on. A node group is a subset
+    of node instances within a cluster that all have the same configuration.
+    The default is the default worker node group of the cluster.
   in: body
   required: false
   type: string
+nodegroup_id:
+  description: |
+    The UUID of the node group.
+  in: body
+  required: true
+  type: UUID
+nodegroup_list:
+  description: |
+    The list of node groups of the cluster.
+  in: body
+  required: true
+  type: array
 nodes:
   description: |
     The total number of nodes including master nodes.
@@ -470,6 +594,12 @@ pem:
   in: body
   required: true
   type: string
+project_id_body:
+  description: |
+    The ID of the project that owns the resource.
+  in: body
+  required: true
+  type: string
 public_type:
   description: |
     Access to a cluster template is normally limited to the admin,
@@ -495,6 +625,14 @@ report_count:
   in: body
   required: true
   type: integer
+role:
+  description: |
+    The role of the nodes in the node group, for example ``worker``. The
+    default is ``worker``. Node groups with the ``master`` role cannot be
+    created.
+  in: body
+  required: false
+  type: string
 server_type:
   description: |
     The servers in the cluster can be ``vm`` or ``baremetal``. This

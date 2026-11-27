@@ -309,11 +309,6 @@ Request
   - nodes_to_remove: nodes_to_remove
   - nodegroup: nodegroup
 
-.. note::
-
-   The nodegroup is just a placeholder for future. It hasn't been supported
-   in Magnum now.
-
 Request Example
 ----------------
 
@@ -365,11 +360,6 @@ Request
   - cluster_template: clustertemplate_id
   - max_batch_size: max_batch_size
   - nodegroup: nodegroup
-
-.. note::
-
-   The nodegroup is just a placeholder for future. It hasn't been supported
-   in Magnum now.
 
 Request Example
 ----------------
