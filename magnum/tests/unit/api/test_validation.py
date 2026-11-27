@@ -395,6 +395,18 @@ class TestValidation(base.BaseTestCase):
                 self.assertRaises(exception.InvalidParameterValue,
                                   v.validate_cluster_properties, set([field]))
 
+    def test_validate_cluster_properties_rename(self):
+        allowed_properties = v.cluster_rename_allowed_properties
+        self.assertIn('name', allowed_properties)
+        for field in objects.Cluster.fields:
+            if field in allowed_properties:
+                v.validate_cluster_properties(set([field]),
+                                              allowed_properties)
+            else:
+                self.assertRaises(exception.InvalidParameterValue,
+                                  v.validate_cluster_properties,
+                                  set([field]), allowed_properties)
+
     @mock.patch('pecan.request', autospec=pecan.Request)
     @mock.patch('magnum.common.clients.OpenStackClients', autospec=True)
     def test_enforce_driver_supported_image_not_found(

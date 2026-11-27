@@ -250,6 +250,13 @@ Request
    Currently only attribute ``node_count`` are supported for operation
    ``replace`` and ``remove``.
 
+   Starting with API microversion 1.15, attribute ``name`` is supported for
+   operation ``replace``. Renaming a cluster only changes the name stored in
+   Magnum; resources created by the driver keep the names they were given
+   at creation time and can be identified by the cluster ``cluster_id``.
+   A rename must be the only change in the request and is rejected while
+   the cluster status is ``*_IN_PROGRESS``. Cluster names are not unique.
+
 Request Example
 ----------------
 
