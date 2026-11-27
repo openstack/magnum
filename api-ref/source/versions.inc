@@ -66,7 +66,7 @@ Response Example
 Show v1 API Version
 ====================================
 
-.. rest_method:: GET /v1/
+.. rest_method:: GET /v1
 
 Show all the resources within the Magnum v1 API.
 

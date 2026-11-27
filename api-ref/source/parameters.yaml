@@ -8,12 +8,6 @@ request_id:
     with the request by default appears in the service logs.
 
 # Path params
-ca_cert_type:
-  type: string
-  in: path
-  required: false
-  description: |
-    The CA certificate type. For Kubernetes, it could be kubelet, etcd or front-proxy.
 cluster_ident:
   type: string
   in: path
@@ -32,6 +26,21 @@ project_id:
   required: true
   description: |
     Project ID.
+
+# Query params
+ca_cert_type:
+  type: string
+  in: query
+  required: false
+  description: |
+    The CA certificate type. For Kubernetes, it could be kubelet, etcd or front-proxy.
+project_id_query:
+  type: string
+  in: query
+  required: false
+  description: |
+    Project ID to show stats for. Only admin users can request stats of
+    a project other than their own.
 
 # Body params
 api_address:

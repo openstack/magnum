@@ -7,7 +7,7 @@ Manage Magnum service
 List container infrastructure management services
 =======================================================
 
-.. rest_method::  GET /v1/mservices
+.. rest_method:: GET /v1/mservices
 
 Enables administrative users to list all Magnum services.
 
