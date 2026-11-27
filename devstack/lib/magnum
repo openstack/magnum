@@ -185,15 +185,6 @@ function create_magnum_conf {
         iniset $MAGNUM_CONF oslo_concurrency lock_path "$MAGNUM_STATE_PATH"
     fi
 
-    if [ "$USE_SYSTEMD" != "False" ]; then
-        setup_systemd_logging $MAGNUM_CONF
-    fi
-
-    # Format logging
-    if [ "$LOG_COLOR" == "True" ] && [ "$USE_SYSTEMD" == "False" ]; then
-        setup_colorized_logging $MAGNUM_CONF DEFAULT
-    fi
-
     # Register SSL certificates if provided
     if is_service_enabled tls-proxy; then
         ensure_certificates MAGNUM
