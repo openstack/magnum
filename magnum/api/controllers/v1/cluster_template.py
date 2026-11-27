@@ -367,7 +367,7 @@ class ClusterTemplatesController(base.Controller):
         """Retrieve information about the given ClusterTemplate.
 
         :param cluster_template_ident: UUID or logical name of a
-        ClusterTemplate.
+                                       ClusterTemplate.
         """
         context = pecan.request.context
 
@@ -486,9 +486,9 @@ class ClusterTemplatesController(base.Controller):
         """Update an existing ClusterTemplate.
 
         :param cluster_template_ident: UUID or logic name of a
-        ClusterTemplate.
+                                       ClusterTemplate.
         :param patch: a json PATCH document to apply to this
-        ClusterTemplate.
+                      ClusterTemplate.
         """
         context = pecan.request.context
         if context.is_admin:

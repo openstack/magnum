@@ -145,7 +145,7 @@ class CertificateController(base.Controller):
         """Retrieve CA information about the given cluster.
 
         :param cluster_ident: UUID of a cluster or
-        logical name of the cluster.
+                              logical name of the cluster.
         """
         context = pecan.request.context
         cluster = api_utils.get_resource('Cluster', cluster_ident)

@@ -511,8 +511,8 @@ class NodeGroupController(base.Controller):
         """Update NodeGroup.
 
         :param cluster_id: cluster id.
-        :param : resource name.
-        :param values: a json document to update a nodegroup.
+        :param nodegroup_id: UUID or name of a nodegroup.
+        :param patch: a json PATCH document to apply to this nodegroup.
         """
         cluster = api_utils.get_resource('Cluster', cluster_id)
         nodegroup = self._patch(cluster.uuid, nodegroup_id, patch)
