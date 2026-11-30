@@ -72,8 +72,19 @@ function magnum_db_query {
 # the mismatch so the post-upgrade verify (and the corrective migration
 # it is meant to exercise) actually has something real to catch/fix,
 # instead of trivially observing that nothing was ever wrong.
+#
+# Only forge it while the base release predates the corrective migration
+# (bc0efa38e6d6). Once the base release ships it, the migration has already
+# run before this point and nothing on the target side would fix the
+# forged mismatch.
 function force_stray_collation {
     get_magnum_db_creds || return 0
+
+    local fix_migration=bc0efa38e6d6
+    if compgen -G "$BASE_RELEASE_DIR/magnum/magnum/db/sqlalchemy/alembic/versions/${fix_migration}_*.py" >/dev/null; then
+        echo "Base release already ships migration $fix_migration; not forging a stray collation"
+        return 0
+    fi
 
     local cluster_collation
     cluster_collation=$(magnum_db_query \
