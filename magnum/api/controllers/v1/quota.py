@@ -94,10 +94,6 @@ class QuotaController(base.Controller):
     def __init__(self):
         super(QuotaController, self).__init__()
 
-    _custom_actions = {
-        'detail': ['GET'],
-    }
-
     def _get_quota_collection(self, marker, limit, sort_key, sort_dir,
                               filters):
 
