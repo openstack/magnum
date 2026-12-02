@@ -140,10 +140,6 @@ class CertificateController(base.Controller):
     def __init__(self):
         super(CertificateController, self).__init__()
 
-    _custom_actions = {
-        'detail': ['GET'],
-    }
-
     @expose.expose(Certificate, types.uuid_or_name, wtypes.text)
     def get_one(self, cluster_ident, ca_cert_type=None):
         """Retrieve CA information about the given cluster.
