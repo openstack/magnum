@@ -130,3 +130,15 @@ user documentation.
   node_taints is a list of {key, value, effect} objects where effect is one
   of NoSchedule, PreferNoSchedule or NoExecute. Both fields are nullable
   and may be supplied on create or updated via PATCH.
+
+1.15
+----
+
+  Allow renaming a cluster
+
+  The ``name`` attribute of a cluster can be changed with a ``replace``
+  operation in a cluster PATCH request. Only the name stored in Magnum is
+  changed; resources created by the driver keep the names they were given
+  at creation time. Renaming a cluster does not trigger a driver update.
+  A rename cannot be combined with other changes in the same request and
+  is rejected while the cluster status is ``*_IN_PROGRESS``.

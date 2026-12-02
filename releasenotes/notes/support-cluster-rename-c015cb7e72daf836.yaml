@@ -1,0 +1,15 @@
+---
+features:
+  - |
+    Clusters can now be renamed. From REST API microversion 1.15, the
+    ``name`` attribute of a cluster can be changed with a ``replace``
+    operation in a cluster PATCH request, for example
+    ``openstack coe cluster update <cluster> --name <new-name>``.
+    Renaming a cluster only changes the name stored in Magnum and does not
+    trigger a driver update. Resources created by the driver, such as the
+    Helm release, Cluster API objects and server hostnames, keep the names
+    they were given at creation time; use the cluster ``cluster_id`` to
+    find them. A rename cannot be combined with other changes in the same
+    request, and is rejected while an operation on the cluster is in
+    progress. Cluster names are not required to be unique, so renaming a
+    cluster to a name already in use makes lookups by that name ambiguous.
