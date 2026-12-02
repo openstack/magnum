@@ -396,19 +396,6 @@ class CertificatesToClusterFailed(MagnumException):
     message = _("Failed to create certificates for Cluster: %(cluster_uuid)s")
 
 
-class FederationNotFound(ResourceNotFound):
-    message = _("Federation %(federation)s could not be found.")
-
-
-class FederationAlreadyExists(Conflict):
-    message = _("A federation with UUID %(uuid)s already exists.")
-
-
-class MemberAlreadyExists(Conflict):
-    message = _("A cluster with UUID %(uuid)s is already a member of the "
-                "federation %(federation_name)s.")
-
-
 class PreDeletionFailed(Conflict):
     message = _("Failed to pre-delete resources for cluster %(cluster_uuid)s, "
                 "error: %(msg)s.")

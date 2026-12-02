@@ -274,15 +274,6 @@ def validate_cluster_properties(delta,
         raise exception.InvalidParameterValue(err=err)
 
 
-def validate_federation_properties(delta):
-
-    update_disallowed_properties = delta - federation_update_allowed_properties
-    if update_disallowed_properties:
-        err = (_("cannot change federation property(ies) %s.") %
-               ", ".join(update_disallowed_properties))
-        raise exception.InvalidParameterValue(err=err)
-
-
 class Validator(object):
 
     @classmethod

@@ -15,7 +15,6 @@
 from openstack import exceptions as sdk_exceptions
 from oslo_utils import strutils
 
-from magnum.api import utils as api_utils
 from magnum.common import clients
 from magnum.common import exception
 from magnum.i18n import _
@@ -205,33 +204,6 @@ def validate_flavor_root_volume_size(cli, flavor, boot_volume_size):
 
     if flavor_obj.disk == 0 and boot_volume_size == 0:
         raise exception.FlavorZeroRootVolumeNotSupported()
-
-
-def validate_federation_hostcluster(cluster_uuid):
-    """Validate Federation `hostcluster_id` parameter.
-
-    If the parameter was not specified raise an
-    `exceptions.InvalidParameterValue`. If the specified identifier does not
-    identify any Cluster, raise `exception.ClusterNotFound`
-    """
-    if cluster_uuid is not None:
-        api_utils.get_resource('Cluster', cluster_uuid)
-    else:
-        raise exception.InvalidParameterValue(
-            "No hostcluster specified. "
-            "Please specify a hostcluster_id.")
-
-
-def validate_federation_properties(properties):
-    """Validate Federation `properties` parameter."""
-    if properties is None:
-        raise exception.InvalidParameterValue(
-            "Please specify a `properties` "
-            "dict for the federation.")
-    # Currently, we only support the property `dns-zone`.
-    if properties.get('dns-zone') is None:
-        raise exception.InvalidParameterValue("No DNS zone specified. "
-                                              "Please specify a `dns-zone`.")
 
 
 # Dictionary that maintains a list of validation functions

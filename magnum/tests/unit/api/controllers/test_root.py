@@ -84,10 +84,6 @@ class TestRootController(api_base.FunctionalTest):
                             u'rel': u'self'},
                            {u'href': u'http://localhost/mservices/',
                             u'rel': u'bookmark'}],
-            u'federations': [{u'href': u'http://localhost/v1/federations/',
-                              u'rel': u'self'},
-                             {u'href': u'http://localhost/federations/',
-                              u'rel': u'bookmark'}],
             u'nodegroups': [{u'href': u'http://localhost/v1/clusters/'
                                       '{cluster_id}/nodegroups',
                              u'rel': u'self'},

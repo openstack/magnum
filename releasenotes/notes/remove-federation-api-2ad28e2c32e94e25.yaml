@@ -1,0 +1,9 @@
+---
+upgrade:
+  - |
+    The ``/v1/federations`` API has been removed, together with its
+    ``federation:*`` policies and the ``federations`` link in the ``/v1``
+    response. The API was added in the Pike release as a work in progress,
+    but the conductor never implemented it and no driver supports it, so it
+    could not create, update or delete federations. The database migration
+    drops the unused ``federation`` table.

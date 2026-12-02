@@ -260,21 +260,6 @@ class Driver(object, metaclass=abc.ABCMeta):
         raise exception.MasterNGResizeNotSupported()
 
     @abc.abstractmethod
-    def create_federation(self, context, federation):
-        raise NotImplementedError("Subclasses must implement "
-                                  "'create_federation'.")
-
-    @abc.abstractmethod
-    def update_federation(self, context, federation):
-        raise NotImplementedError("Subclasses must implement "
-                                  "'update_federation'.")
-
-    @abc.abstractmethod
-    def delete_federation(self, context, federation):
-        raise NotImplementedError("Subclasses must implement "
-                                  "'delete_federation'.")
-
-    @abc.abstractmethod
     def create_nodegroup(self, context, cluster, nodegroup):
         raise NotImplementedError("Subclasses must implement "
                                   "'create_nodegroup'.")

@@ -30,7 +30,6 @@ from magnum.conductor.handlers import ca_conductor
 from magnum.conductor.handlers import cluster_conductor
 from magnum.conductor.handlers import conductor_listener
 from magnum.conductor.handlers import credential_conductor
-from magnum.conductor.handlers import federation_conductor
 from magnum.conductor.handlers import indirection_api
 from magnum.conductor.handlers import nodegroup_conductor
 import magnum.conf
@@ -61,7 +60,6 @@ def main():
         conductor_listener.Handler(),
         credential_conductor.Handler(),
         ca_conductor.Handler(),
-        federation_conductor.Handler(),
         nodegroup_conductor.Handler(),
     ]
 

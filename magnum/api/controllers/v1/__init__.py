@@ -28,7 +28,6 @@ from magnum.api.controllers.v1 import certificate
 from magnum.api.controllers.v1 import cluster
 from magnum.api.controllers.v1 import cluster_template
 from magnum.api.controllers.v1 import credential
-from magnum.api.controllers.v1 import federation
 from magnum.api.controllers.v1 import magnum_services
 from magnum.api.controllers.v1 import quota
 from magnum.api.controllers.v1 import stats
@@ -93,9 +92,6 @@ class V1(controllers_base.APIBase):
     stats = [link.Link]
     """Links to the stats resource"""
 
-    # Links to the federations resources
-    federations = [link.Link]
-
     nodegroups = [link.Link]
     """Links to the nodegroups resource"""
 
@@ -154,12 +150,6 @@ class V1(controllers_base.APIBase):
             link.Link.make_link(
                 'bookmark', pecan.request.application_url, 'stats', '',
                 bookmark=True)]
-        v1.federations = [
-            link.Link.make_link(
-                'self', pecan.request.application_url, 'federations', ''),
-            link.Link.make_link(
-                'bookmark', pecan.request.application_url, 'federations', '',
-                bookmark=True)]
         v1.nodegroups = [
             link.Link.make_link(
                 'self', pecan.request.application_url, 'clusters/{cluster_id}',
@@ -186,7 +176,6 @@ class Controller(controllers_base.Controller):
     certificates = certificate.CertificateController()
     mservices = magnum_services.MagnumServiceController()
     stats = stats.StatsController()
-    federations = federation.FederationsController()
     credentials = credential.CredentialsController()
 
     @expose.expose(V1)

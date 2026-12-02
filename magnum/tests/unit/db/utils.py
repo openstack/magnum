@@ -250,36 +250,6 @@ def create_test_quotas(**kw):
     return dbapi.create_quota(quotas)
 
 
-def get_test_federation(**kw):
-    return {
-        'id': kw.get('id', 42),
-        'uuid': kw.get('uuid', '60d6dbdc-9951-4cee-b020-55d3e15a749b'),
-        'name': kw.get('name', 'fake-name'),
-        'project_id': kw.get('project_id', 'fake_project'),
-        'hostcluster_id': kw.get('hostcluster_id', 'fake_master'),
-        'member_ids': kw.get('member_ids', ['fake_member1', 'fake_member2']),
-        'properties': kw.get('properties', {'dns-zone': 'example.com.'}),
-        'status': kw.get('status', 'CREATE_IN_PROGRESS'),
-        'status_reason': kw.get('status_reason', 'Completed successfully.'),
-        'created_at': kw.get('created_at'),
-        'updated_at': kw.get('updated_at')
-    }
-
-
-def create_test_federation(**kw):
-    """Create test federation entry in DB and return federation DB object.
-
-    :param kw: kwargs with overriding values for federation attributes.
-    :return: Test quotas DB object.
-    """
-    federation = get_test_federation(**kw)
-    # Let DB generate ID if it isn't specified explicitly
-    if 'id' not in kw:
-        del federation['id']
-    dbapi = db_api.get_instance()
-    return dbapi.create_federation(federation)
-
-
 def get_test_nodegroup(**kw):
     return {
         'id': kw.get('id', 12),
@@ -310,7 +280,7 @@ def get_test_nodegroup(**kw):
 
 
 def create_test_nodegroup(**kw):
-    """Create test nodegroup entry in DB and return federation DB object.
+    """Create test nodegroup entry in DB and return nodegroup DB object.
 
     :param kw: kwargs with overriding values for nodegroup attributes.
     :return: Test nodegroup DB object.
