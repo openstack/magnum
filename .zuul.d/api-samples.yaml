@@ -1,0 +1,14 @@
+- job:
+    name: magnum-tox-api-samples
+    parent: openstack-tox
+    description: |
+      Check that the api-ref documents every API route and that its request
+      and response samples match the API. The unit test jobs skip changes
+      that only touch the api-ref, so this job runs on those too.
+    files:
+      - ^api-ref/.*$
+      - ^magnum/api/.*$
+      - ^magnum/tests/unit/api/.*$
+      - ^tox.ini$
+    vars:
+      tox_envlist: api-samples

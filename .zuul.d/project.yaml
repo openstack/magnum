@@ -12,8 +12,10 @@
     check:
       jobs:
         - magnum-tempest-plugin-tests-api
+        - magnum-tox-api-samples
         - codegenerator-openapi-container-infrastructure-management-tips-with-api-ref:
             voting: false
     gate:
       jobs:
         - magnum-tempest-plugin-tests-api
+        - magnum-tox-api-samples
