@@ -21,9 +21,7 @@
    "tls_disabled":false,
    "keypair_id":"kp",
    "public":false,
-   "labels":{
-
-   },
+   "labels":{},
    "docker_volume_size":3,
    "server_type":"vm",
    "external_network_id":"public",
@@ -40,5 +38,10 @@
    "coe":"kubernetes",
    "flavor_id":"m1.small",
    "master_lb_enabled":true,
-   "dns_nameserver":"8.8.8.8"
+   "dns_nameserver":"8.8.8.8",
+   "project_id":"aa5436ab58144c768ca4e9d2e9f5c3b2",
+   "user_id":"bf5a28f6b49b4cfab8e8c19b4b3d63e4",
+   "hidden":false,
+   "tags":"",
+   "driver":null
 }

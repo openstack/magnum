@@ -32,6 +32,12 @@ project_id:
   required: true
   description: |
     Project ID.
+resource_path:
+  type: string
+  in: path
+  required: true
+  description: |
+    The resource the quota applies to. Only ``Cluster`` is supported.
 
 # Query params
 ca_cert_type:

@@ -14,12 +14,18 @@
                "rel":"bookmark"
             }
          ],
-         "stack_id":"31c1ee6c-081e-4f39-9f0f-f1d87a7defa1",
          "keypair":"my_keypair",
          "master_count":1,
          "create_timeout":60,
          "node_count":1,
-         "name":"k8s"
+         "name":"k8s",
+         "docker_volume_size":3,
+         "labels":{},
+         "master_flavor_id":"m1.small",
+         "flavor_id":"m1.small",
+         "cluster_id":"731387cf-a92b-4c36-981e-3271d63e5597",
+         "health_status":null,
+         "merge_labels":false
       }
    ]
 }

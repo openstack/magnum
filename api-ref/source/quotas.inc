@@ -144,8 +144,10 @@ Response Codes
    - 403
    - 404
 
-Request Example
-----------------
+Request
+-------
 
-.. literalinclude:: samples/quota-delete-req.json
-   :language: javascript
+.. rest_parameters:: parameters.yaml
+
+  - project_id: project_id
+  - resource: resource_path
