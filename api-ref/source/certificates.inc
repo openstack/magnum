@@ -109,6 +109,11 @@ Rotate the CA certificate for a cluster
 Rotate the CA certificate for a cluster and invalidate all user
 certificates.
 
+.. note::
+
+   Not all cluster drivers support CA certificate rotation. If the driver of
+   the cluster does not, the request fails with ``400 Bad Request``.
+
 Response Codes
 --------------
 

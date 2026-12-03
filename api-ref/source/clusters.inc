@@ -114,6 +114,60 @@ Response Example
 .. literalinclude:: samples/cluster-get-all-resp.json
    :language: javascript
 
+List all clusters with details
+==============================
+
+.. rest_method:: GET /v1/clusters/detail
+
+List all clusters in Magnum, with the same fields as when showing the
+details of a single cluster.
+
+Response Codes
+--------------
+
+.. rest_status_code:: success status.yaml
+
+   - 200
+
+.. rest_status_code:: error status.yaml
+
+   - 401
+   - 403
+
+Response
+--------
+
+.. rest_parameters:: parameters.yaml
+
+  - X-Openstack-Request-Id: request_id
+  - clusters: cluster_list
+  - status: status
+  - uuid: cluster_id
+  - links: links
+  - stack_id: stack_id
+  - created_at: created_at
+  - api_address: api_address
+  - discovery_url: discovery_url
+  - updated_at: updated_at
+  - master_count: master_count
+  - coe_version: coe_version
+  - keypair: keypair_id
+  - cluster_template_id: clustertemplate_id
+  - master_addresses: master_addresses
+  - node_count: node_count
+  - node_addresses: node_addresses
+  - status_reason: status_reason
+  - create_timeout: create_timeout
+  - floating_ip_enabled: floating_ip_enabled_cluster
+  - master_lb_enabled: master_lb_enabled_cluster
+  - name: name
+
+Response Example
+----------------
+
+.. literalinclude:: samples/cluster-get-all-detail-resp.json
+   :language: javascript
+
 Show details of a cluster
 =========================
 
@@ -240,6 +294,7 @@ Request
 .. rest_parameters:: parameters.yaml
 
   - cluster_ident: cluster_ident
+  - rollback: rollback
   - path: path
   - value: value
   - op: op
@@ -248,7 +303,8 @@ Request
 
    Request for updating cluster is asynchronous from Newton.
    Currently only attribute ``node_count`` are supported for operation
-   ``replace`` and ``remove``.
+   ``replace`` and ``remove``. Not all cluster drivers support changing
+   ``node_count`` this way; use the resize action to resize a cluster.
 
    Starting with API microversion 1.15, attribute ``name`` is supported for
    operation ``replace``. Renaming a cluster only changes the name stored in
@@ -335,7 +391,10 @@ Upgrade a cluster
 
 .. rest_method:: POST /v1/clusters/{cluster_ident}/actions/upgrade
 
-Resize a cluster.
+Upgrade a cluster to another cluster template. A node group that is not
+a default node group can only be upgraded to the cluster template the
+cluster already uses, so upgrade the cluster first and then its other node
+groups.
 
 Response Codes
 --------------

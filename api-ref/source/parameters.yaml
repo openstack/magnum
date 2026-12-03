@@ -70,6 +70,14 @@ role_query:
   description: |
     Only list node groups with the given role, for example ``master`` or
     ``worker``.
+rollback:
+  type: boolean
+  in: query
+  required: false
+  description: |
+    Whether to roll the cluster back if the update fails. The value is passed
+    to the cluster driver, which may ignore it. Default is ``false``.
+    Available from API microversion 1.3.
 sort_dir:
   type: string
   in: query

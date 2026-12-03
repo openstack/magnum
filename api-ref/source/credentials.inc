@@ -14,6 +14,11 @@ Rotate the credentials of a cluster
 Rotate the credential in use by a cluster. The rotation is done
 synchronously.
 
+.. note::
+
+   Not all cluster drivers support credential rotation. If the driver of
+   the cluster does not, the request fails with ``400 Bad Request``.
+
 This request requires microversion 1.12 or later, for example the
 ``OpenStack-API-Version: container-infra 1.12`` header.
 
