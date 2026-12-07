@@ -61,10 +61,6 @@ DOCKER_MEMORY_UNITS = {
 }
 
 
-def _get_root_helper():
-    return 'sudo magnum-rootwrap %s' % CONF.rootwrap_config
-
-
 def execute(*cmd, **kwargs):
     """Convenience wrapper around oslo's execute() method.
 
@@ -82,8 +78,6 @@ def execute(*cmd, **kwargs):
         env = kwargs.pop('env_variables', os.environ.copy())
         env['LC_ALL'] = 'C'
         kwargs['env_variables'] = env
-    if kwargs.get('run_as_root') and 'root_helper' not in kwargs:
-        kwargs['root_helper'] = _get_root_helper()
 
     try:
         result = processutils.execute(*cmd, **kwargs)
@@ -101,8 +95,6 @@ def execute(*cmd, **kwargs):
 
 def trycmd(*args, **kwargs):
     """Convenience wrapper around oslo's trycmd() method."""
-    if kwargs.get('run_as_root') and 'root_helper' not in kwargs:
-        kwargs['root_helper'] = _get_root_helper()
     return processutils.trycmd(*args, **kwargs)
 
 

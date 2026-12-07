@@ -1,0 +1,6 @@
+---
+upgrade:
+  - |
+    The unused ``[DEFAULT] rootwrap_config`` option has been removed. Magnum
+    never shipped a ``magnum-rootwrap`` helper or rootwrap filters, so the
+    option had no effect. It can be safely removed from ``magnum.conf``.

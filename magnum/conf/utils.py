@@ -23,10 +23,6 @@ DEFAULT_PASSWORD_SYMBOLS = ['23456789',  # Removed: 0,1
                             'abcdefghijkmnopqrstuvwxyz']  # Removed: l
 
 utils_opts = [
-    cfg.StrOpt('rootwrap_config',
-               default="/etc/magnum/rootwrap.conf",
-               help='Path to the rootwrap configuration file to use for '
-                    'running commands as root.'),
     cfg.StrOpt('tempdir',
                help='Explicitly specify the temporary working directory.'),
     cfg.ListOpt('password_symbols',
