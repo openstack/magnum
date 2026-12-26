@@ -21,11 +21,11 @@
       - ^tox.ini$
     vars:
       devstack_plugins:
-        barbican: https://github.com/openstack/barbican
-        magnum: https://review.opendev.org/openstack/magnum
-        manila: https://github.com/openstack/manila
-        octavia: https://github.com/openstack/octavia
-        ovn-octavia-provider: https://github.com/openstack/ovn-octavia-provider
+        barbican: https://opendev.org/openstack/barbican
+        magnum: https://opendev.org/openstack/magnum
+        manila: https://opendev.org/openstack/manila
+        octavia: https://opendev.org/openstack/octavia
+        ovn-octavia-provider: https://opendev.org/openstack/ovn-octavia-provider
         magnum-cluster-api: https://github.com/vexxhost/magnum-cluster-api
       devstack_localrc:
         DISABLE_AMP_IMAGE_BUILD: true
