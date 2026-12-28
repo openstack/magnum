@@ -11,11 +11,21 @@
       - release-notes-jobs-python3
     check:
       jobs:
-        - magnum-tempest-plugin-tests-api
+        - magnum-tempest-plugin-tests-api:
+            irrelevant-files: &tempest-irrelevant-files
+              - ^.*\.rst$
+              - ^api-ref/.*$
+              - ^doc/.*$
+              - ^specs/.*$
+              - ^install-guide/.*$
+              - ^releasenotes/.*$
+              - ^dockerfiles/.*$
+              - ^magnum/tests/unit/.*$
         - magnum-tox-api-samples
         - codegenerator-openapi-container-infrastructure-management-tips-with-api-ref:
             voting: false
     gate:
       jobs:
-        - magnum-tempest-plugin-tests-api
+        - magnum-tempest-plugin-tests-api:
+            irrelevant-files: *tempest-irrelevant-files
         - magnum-tox-api-samples
