@@ -297,3 +297,22 @@ class ClientsTest(base.BaseTestCase):
         mock_conn.assert_called_once_with(
             session=keystone.session,
             **{'network_endpoint_override': 'url_from_keystone'})
+
+    @mock.patch.object(clients.OpenStackClients, 'keystone', autospec=True)
+    @mock.patch.object(sdk_connection, 'Connection', autospec=True)
+    @mock.patch.object(clients.OpenStackClients, 'url_for', autospec=True)
+    def test_clients_octavia_cached(self, mock_url, mock_conn, mock_keystone):
+        con = mock.MagicMock()
+        con.auth_url = "keystone_url"
+        mock_url.return_value = "url_from_keystone"
+        keystone = mock.MagicMock()
+        keystone.session = mock.MagicMock()
+        mock_keystone.return_value = keystone
+        obj = clients.OpenStackClients(con)
+        obj._octavia = None
+        octavia = obj.octavia()
+        octavia_cached = obj.octavia()
+        self.assertEqual(octavia, octavia_cached)
+        mock_conn.assert_called_once_with(
+            session=keystone.session,
+            **{'load_balancer_endpoint_override': 'url_from_keystone'})
