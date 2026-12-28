@@ -32,6 +32,7 @@
       - ^install-guide/.*$
       - ^releasenotes/.*$
       - ^dockerfiles/.*$
+      - ^magnum/tests/unit/.*$
     vars:
       kube_version: "v1.34.7"
       kube_version_dir: "2026.04-5"
