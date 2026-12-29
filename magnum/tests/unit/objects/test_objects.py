@@ -453,3 +453,53 @@ class TestObjectSerializer(test_base.TestCase):
     def test_deserialize_entity_newer_version_passes_revision(self):
         "Test object with unsupported (newer) version and revision"
         self._test_deserialize_entity_newer('1.7', '1.6.1', my_version='1.6.1')
+
+
+class TestMagnumObjectIndirectionAPI(test_base.TestCase):
+
+    def setUp(self):
+        super(TestMagnumObjectIndirectionAPI, self).setUp()
+        self.conductor_api_mock = mock.Mock()
+        p = mock.patch('magnum.conductor.api.API',
+                       return_value=self.conductor_api_mock, autospec=True)
+        self.addCleanup(p.stop)
+        p.start()
+        self.indirection_api = base.MagnumObjectIndirectionAPI()
+
+    def test_object_class_action_versions(self):
+        self.conductor_api_mock.object_class_action_versions.return_value = \
+            'result'
+
+        result = self.indirection_api.object_class_action_versions(
+            self.context, 'MyObj', 'mymethod', {'MyObj': '1.0'},
+            ('arg',), {'kwarg': 'value'})
+
+        self.assertEqual('result', result)
+        self.conductor_api_mock.object_class_action_versions \
+            .assert_called_once_with(
+                self.context, 'MyObj', 'mymethod', {'MyObj': '1.0'},
+                ('arg',), {'kwarg': 'value'})
+
+    def test_object_action(self):
+        self.conductor_api_mock.object_action.return_value = 'result'
+        objinst = mock.Mock()
+
+        result = self.indirection_api.object_action(
+            self.context, objinst, 'mymethod', ('arg',), {'kwarg': 'value'})
+
+        self.assertEqual('result', result)
+        self.conductor_api_mock.object_action.assert_called_once_with(
+            self.context, objinst, 'mymethod', ('arg',), {'kwarg': 'value'})
+
+    def test_object_backport_versions(self):
+        self.conductor_api_mock.object_backport_versions.return_value = \
+            'result'
+        objinst = mock.Mock()
+
+        result = self.indirection_api.object_backport_versions(
+            self.context, objinst, {'MyObj': '1.0'})
+
+        self.assertEqual('result', result)
+        self.conductor_api_mock.object_backport_versions \
+            .assert_called_once_with(
+                self.context, objinst, {'MyObj': '1.0'})
