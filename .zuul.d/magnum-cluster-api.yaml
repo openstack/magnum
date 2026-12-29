@@ -15,10 +15,8 @@
       - opendev.org/openstack/python-magnumclient
     files:
       - ^magnum/.*$
-      - ^tox.ini$
     irrelevant-files:
       - ^magnum/tests/.*$
-      - ^tox.ini$
     vars:
       devstack_plugins:
         barbican: https://opendev.org/openstack/barbican
