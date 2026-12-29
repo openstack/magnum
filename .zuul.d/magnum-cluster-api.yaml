@@ -30,7 +30,6 @@
       devstack_localrc:
         DISABLE_AMP_IMAGE_BUILD: true
         FIXED_RANGE: 10.1.0.0/20
-        GIT_BASE: https://github.com
         MAGNUM_GUEST_IMAGE_URL: "{{ image_url }}"
         MANILA_DEFAULT_SHARE_TYPE_EXTRA_SPECS: snapshot_support=True create_share_from_snapshot_support=True
         MANILA_ENABLED_BACKENDS: generic
