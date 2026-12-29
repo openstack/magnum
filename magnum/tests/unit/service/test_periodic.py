@@ -14,6 +14,7 @@
 
 from unittest import mock
 
+from oslo_service import loopingcall
 from oslo_utils import uuidutils
 
 from magnum.common import context
@@ -312,3 +313,176 @@ class PeriodicTestCase(base.TestCase):
                          self.cluster4.health_status)
         self.assertEqual({'api': 'ok', 'node-0.Ready': 'False'},
                          self.cluster4.health_status_reason)
+
+    @mock.patch.object(loopingcall, 'FixedIntervalLoopingCall', autospec=True)
+    @mock.patch('magnum.objects.Cluster.list', autospec=True)
+    def test_sync_cluster_status_no_clusters(self, mock_cluster_list,
+                                             mock_looping_call):
+        # When there are no clusters to sync, the task should simply
+        # return without error, having queried with the correct
+        # in-progress status filter and without starting any per-cluster
+        # sync jobs.
+        mock_cluster_list.return_value = []
+
+        periodic.MagnumPeriodicTasks(CONF).sync_cluster_status(None)
+
+        # sync_cluster_status is wrapped by @set_context, which replaces
+        # whatever ctx is passed in with a fresh admin context -- so the
+        # first positional arg can't be pinned down to the `None` we called
+        # with.
+        mock_cluster_list.assert_called_once_with(
+            mock.ANY, filters={'status': [
+                cluster_status.CREATE_IN_PROGRESS,
+                cluster_status.UPDATE_IN_PROGRESS,
+                cluster_status.DELETE_IN_PROGRESS,
+                cluster_status.ROLLBACK_IN_PROGRESS]})
+        mock_looping_call.assert_not_called()
+        notifications = fake_notifier.NOTIFICATIONS
+        self.assertEqual(0, len(notifications))
+
+    @mock.patch('magnum.objects.Cluster.list', autospec=True)
+    def test_sync_cluster_status_exception_is_ignored(self,
+                                                      mock_cluster_list):
+        # Any exception raised while syncing cluster status should be
+        # caught and logged, not propagated.
+        mock_cluster_list.side_effect = Exception('boom')
+
+        periodic.MagnumPeriodicTasks(CONF).sync_cluster_status(None)
+
+    @mock.patch.object(loopingcall, 'FixedIntervalLoopingCall', autospec=True)
+    @mock.patch('magnum.objects.Cluster.list', autospec=True)
+    def test_sync_cluster_health_status_no_clusters(self, mock_cluster_list,
+                                                    mock_looping_call):
+        # When there are no clusters to sync, the task should simply
+        # return without error, having queried with the correct status
+        # filter and without starting any per-cluster health-check jobs.
+        mock_cluster_list.return_value = []
+
+        periodic.MagnumPeriodicTasks(CONF).sync_cluster_health_status(
+            self.context)
+
+        # sync_cluster_health_status is wrapped by @set_context, which
+        # replaces whatever ctx is passed in with a fresh admin context.
+        mock_cluster_list.assert_called_once_with(
+            mock.ANY, filters={'status': [
+                cluster_status.CREATE_IN_PROGRESS,
+                cluster_status.CREATE_FAILED,
+                cluster_status.CREATE_COMPLETE,
+                cluster_status.UPDATE_IN_PROGRESS,
+                cluster_status.UPDATE_COMPLETE,
+                cluster_status.UPDATE_FAILED,
+                cluster_status.DELETE_IN_PROGRESS,
+                cluster_status.DELETE_FAILED,
+                cluster_status.ROLLBACK_IN_PROGRESS]})
+        mock_looping_call.assert_not_called()
+
+    @mock.patch('oslo_service.loopingcall.FixedIntervalLoopingCall',
+                new=fakes.FakeLoopingCall)
+    @mock.patch('magnum.conductor.monitors.create_monitor', autospec=True)
+    @mock.patch('magnum.objects.Cluster.list', autospec=True)
+    @mock.patch('magnum.common.rpc.get_notifier', autospec=True)
+    @mock.patch('magnum.common.context.make_admin_context', autospec=True)
+    def test_sync_cluster_health_status_success(self, mock_make_admin_context,
+                                                mock_get_notifier,
+                                                mock_cluster_list,
+                                                mock_create_monitor):
+        # A fully successful run (no exceptions raised while updating any
+        # cluster) should complete the whole clusters loop normally.
+        mock_make_admin_context.return_value = self.context
+        mock_get_notifier.return_value = mock.MagicMock()
+
+        fake_cluster = mock.MagicMock()
+        fake_cluster.uuid = uuidutils.generate_uuid()
+        mock_cluster_list.return_value = [fake_cluster]
+
+        health = {'health_status': cluster_health_status.HEALTHY,
+                  'health_status_reason': {'api': 'ok'}}
+        monitor = mock.MagicMock(spec=k8s_monitor.K8sMonitor, name='test',
+                                 data=health)
+        mock_create_monitor.return_value = monitor
+
+        periodic.MagnumPeriodicTasks(CONF).sync_cluster_health_status(
+            self.context)
+
+        self.assertEqual(cluster_health_status.HEALTHY,
+                         fake_cluster.health_status)
+        fake_cluster.save.assert_called_once_with()
+
+    def test_setup(self):
+        tg = mock.MagicMock()
+
+        periodic.setup(CONF, tg)
+
+        tg.add_dynamic_timer.assert_called_once()
+        args, kwargs = tg.add_dynamic_timer.call_args
+        self.assertIsNone(kwargs['initial_delay'])
+        self.assertEqual(CONF.periodic_interval_max,
+                         kwargs['periodic_interval_max'])
+        self.assertIsNone(kwargs['context'])
+
+
+class ClusterHealthUpdateJobTestCase(base.TestCase):
+
+    def setUp(self):
+        super(ClusterHealthUpdateJobTestCase, self).setUp()
+        self.context = context.make_admin_context()
+        self.cluster = mock.MagicMock()
+        self.cluster.uuid = uuidutils.generate_uuid()
+        self.cluster.health_status = None
+        self.cluster.health_status_reason = None
+
+    @mock.patch('magnum.conductor.monitors.create_monitor', autospec=True)
+    def test_update_health_status_no_monitor(self, mock_create_monitor):
+        # If no monitor can be created for the cluster's driver, the
+        # health status update should simply be skipped.
+        mock_create_monitor.return_value = None
+
+        job = periodic.ClusterHealthUpdateJob(self.context, self.cluster)
+        job._update_health_status()
+
+        self.cluster.save.assert_not_called()
+
+    @mock.patch('magnum.conductor.monitors.create_monitor', autospec=True)
+    def test_update_health_status_poll_health_status_raises(
+            self, mock_create_monitor):
+        # Errors while polling the cluster for health data should be
+        # logged and swallowed, without updating the cluster.
+        monitor = mock.MagicMock()
+        monitor.poll_health_status.side_effect = Exception('boom')
+        mock_create_monitor.return_value = monitor
+
+        job = periodic.ClusterHealthUpdateJob(self.context, self.cluster)
+        job._update_health_status()
+
+        self.cluster.save.assert_not_called()
+
+    @mock.patch('magnum.conductor.monitors.create_monitor', autospec=True)
+    def test_update_health_status_no_health_data(self, mock_create_monitor):
+        # When the monitor does not return a health_status, the cluster
+        # should not be updated.
+        monitor = mock.MagicMock()
+        monitor.data = {}
+        mock_create_monitor.return_value = monitor
+
+        job = periodic.ClusterHealthUpdateJob(self.context, self.cluster)
+        job._update_health_status()
+
+        self.cluster.save.assert_not_called()
+
+    @mock.patch('magnum.conductor.monitors.create_monitor', autospec=True)
+    def test_update_health_status_ends_loop(self, mock_create_monitor):
+        # A successful update should save the cluster and finish by
+        # raising LoopingCallDone to end the FixedIntervalLoopingCall.
+        monitor = mock.MagicMock()
+        monitor.data = {'health_status': cluster_health_status.HEALTHY,
+                        'health_status_reason': {'api': 'ok'}}
+        mock_create_monitor.return_value = monitor
+
+        job = periodic.ClusterHealthUpdateJob(self.context, self.cluster)
+
+        self.assertRaises(loopingcall.LoopingCallDone,
+                          job.update_health_status)
+
+        self.assertEqual(cluster_health_status.HEALTHY,
+                         self.cluster.health_status)
+        self.cluster.save.assert_called_once_with()
