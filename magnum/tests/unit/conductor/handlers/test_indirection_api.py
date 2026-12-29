@@ -12,6 +12,8 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+from unittest import mock
+
 import oslo_messaging as messaging
 from oslo_versionedobjects import base as ovo_base
 from oslo_versionedobjects import fields
@@ -87,3 +89,48 @@ class TestIndirectionApiConductor(base.TestCase):
         # the same, and thus 'dict' will not be reported as changed
         self.assertIn('dict', updates)
         self.assertEqual({'foo': 'bar'}, updates['dict'])
+
+    def test_object_action_skips_unset_and_unchanged_fields(self):
+        @obj_base.MagnumObjectRegistry.register
+        class TestObject(obj_base.MagnumObject):
+            fields = {
+                'dict': fields.DictOfStringsField(),
+                'note': fields.StringField(),
+                'untouched': fields.StringField(nullable=True),
+            }
+
+            def touch_dict(self, context):
+                self.dict['foo'] = 'bar'
+                self.obj_reset_changes()
+
+        obj = TestObject()
+        obj.dict = {}
+        obj.note = 'hello'
+        # 'untouched' is deliberately left unset so that the demand-loading
+        # guard (obj_attr_is_set) skips it via the 'continue' branch.
+        obj.obj_reset_changes()
+        updates, result = self.conductor.object_action(
+            self.context, obj, 'touch_dict', tuple(), {})
+        # 'dict' changed, so it should be reported.
+        self.assertIn('dict', updates)
+        self.assertEqual({'foo': 'bar'}, updates['dict'])
+        # 'note' was set both before and after, but unchanged, so it
+        # should not be reported.
+        self.assertNotIn('note', updates)
+        # 'untouched' was never set, so it should not be reported either.
+        self.assertNotIn('untouched', updates)
+
+    def test_object_backport_versions(self):
+        objinst = mock.Mock()
+        objinst.obj_name.return_value = 'TestObject'
+        # Multiple entries, so the assertion below can only pass if the
+        # target version is actually looked up by objinst.obj_name() rather
+        # than e.g. grabbing whichever value happens to be in the manifest.
+        object_versions = {'TestObject': '1.1', 'OtherObject': '2.5'}
+
+        result = self.conductor.object_backport_versions(
+            self.context, objinst, object_versions)
+
+        objinst.obj_to_primitive.assert_called_once_with(
+            target_version='1.1', version_manifest=object_versions)
+        self.assertEqual(objinst.obj_to_primitive.return_value, result)
