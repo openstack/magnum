@@ -80,3 +80,68 @@ class TestProfiler(base.TestCase):
     def test_setup_profiler_without_osprofiler(self, mock_init):
         profiler.setup('foo', 'localhost')
         self.assertEqual(False, mock_init.called)
+
+    def test_trace_cls_without_osprofiler(self):
+        with mock.patch.object(profiler, 'profiler', new=None):
+            decorator = profiler.trace_cls('rpc')
+
+            class Foo(object):
+                def bar(self):
+                    pass
+
+            traced_cls = decorator(Foo)
+
+            self.assertIs(Foo, traced_cls)
+
+    def test_trace_cls_without_profiler_in_conf(self):
+        with mock.patch.object(conf, 'CONF', new=cfg.ConfigOpts()):
+            decorator = profiler.trace_cls('rpc')
+
+            class Foo(object):
+                def bar(self):
+                    pass
+
+            traced_cls = decorator(Foo)
+
+            self.assertIs(Foo, traced_cls)
+
+    def test_wsgi_middleware_init(self):
+        application = mock.Mock()
+
+        middleware = profiler.WsgiMiddleware(application)
+
+        self.assertEqual(application, middleware.application)
+
+    def test_wsgi_middleware_call(self):
+        application = mock.Mock()
+        request = mock.Mock(spec=['get_response'])
+        request.get_response.return_value = 'fake-response'
+        middleware = profiler.WsgiMiddleware(application)
+
+        response = middleware(request)
+
+        request.get_response.assert_called_once_with(application)
+        self.assertEqual('fake-response', response)
+
+    @mock.patch.object(profiler, 'profiler_web', autospec=True)
+    def test_wsgi_middleware_factory_with_osprofiler(self, mock_profiler_web):
+        global_conf = {'global': 'conf'}
+        local_conf = {'local': 'conf'}
+
+        result = profiler.WsgiMiddleware.factory(global_conf, **local_conf)
+
+        mock_profiler_web.WsgiMiddleware.factory.assert_called_once_with(
+            global_conf, **local_conf)
+        self.assertEqual(
+            mock_profiler_web.WsgiMiddleware.factory.return_value, result)
+
+    @mock.patch.object(profiler, 'profiler_web', new=None)
+    def test_wsgi_middleware_factory_without_osprofiler(self):
+        application = mock.Mock()
+        local_conf = {'local': 'conf'}
+
+        filter_ = profiler.WsgiMiddleware.factory({}, **local_conf)
+        middleware = filter_(application)
+
+        self.assertIsInstance(middleware, profiler.WsgiMiddleware)
+        self.assertEqual(application, middleware.application)

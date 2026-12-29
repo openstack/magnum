@@ -10,6 +10,7 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+from keystoneauth1.exceptions import catalog
 from openstack import connection as sdk_connection
 from unittest import mock
 
@@ -50,6 +51,56 @@ class ClientsTest(base.BaseTestCase):
         mock_endpoint.assert_called_once_with(region_name=fake_region,
                                               service_type='container-infra',
                                               interface=fake_endpoint)
+
+    @mock.patch.object(clients.OpenStackClients, 'keystone', autospec=True)
+    def test_magnum_url_deprecated_container_type(self, mock_keystone):
+        fake_region = 'fake_region'
+        fake_endpoint = 'fake_endpoint'
+        CONF.set_override('region_name', fake_region,
+                          group='magnum_client')
+        CONF.set_override('endpoint_type', fake_endpoint,
+                          group='magnum_client')
+        mock_endpoint = mock_keystone.return_value.session.get_endpoint
+        mock_endpoint.side_effect = [
+            catalog.EndpointNotFound(),
+            'url_from_keystone',
+        ]
+        obj = clients.OpenStackClients(None)
+        url = obj.magnum_url()
+
+        self.assertEqual('url_from_keystone', url)
+        self.assertEqual(2, mock_endpoint.call_count)
+        mock_endpoint.assert_any_call(service_type='container-infra',
+                                      interface=fake_endpoint,
+                                      region_name=fake_region)
+        mock_endpoint.assert_called_with(service_type='container',
+                                         interface=fake_endpoint,
+                                         region_name=fake_region)
+
+    @mock.patch.object(clients.OpenStackClients, 'keystone', autospec=True)
+    def test_cinder_region_name(self, mock_keystone):
+        CONF.set_override('region_name', 'myregion', group='cinder_client')
+        keystone = mock.MagicMock()
+        keystone.get_validate_region_name.return_value = 'myregion'
+        mock_keystone.return_value = keystone
+        obj = clients.OpenStackClients(None)
+
+        result = obj.cinder_region_name()
+
+        self.assertEqual('myregion', result)
+        keystone.get_validate_region_name.assert_called_once_with('myregion')
+
+    @mock.patch('magnum.common.keystone.KeystoneClientV3', autospec=True)
+    def test_keystone_cached(self, mock_keystone_client):
+        con = mock.MagicMock()
+        obj = clients.OpenStackClients(con)
+        obj._keystone = None
+
+        keystone = obj.keystone()
+        keystone_cached = obj.keystone()
+
+        self.assertEqual(keystone, keystone_cached)
+        mock_keystone_client.assert_called_once_with(con)
 
     @mock.patch.object(clients.OpenStackClients, 'keystone', autospec=True)
     @mock.patch.object(sdk_connection, 'Connection', autospec=True)
