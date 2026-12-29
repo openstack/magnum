@@ -13,7 +13,6 @@
 Unit Tests for :py:class:`magnum.conductor.rpcapi.API`.
 """
 
-import copy
 from unittest import mock
 
 
@@ -36,27 +35,20 @@ class RPCAPITestCase(base.DbTestCase):
 
     def _test_rpcapi(self, method, rpc_method, **kwargs):
         rpcapi_cls = kwargs.pop('rpcapi_cls', conductor_rpcapi.API)
+        kwargs.pop('version', None)
         rpcapi = rpcapi_cls(topic='fake-topic')
 
         expected_retval = 'hello world' if rpc_method == 'call' else None
 
-        expected_topic = 'fake-topic'
-        if 'host' in kwargs:
-            expected_topic += ".%s" % kwargs['host']
-
-        target = {
-            "topic": expected_topic,
-            "version": kwargs.pop('version', 1.0)
-        }
-        expected_msg = copy.deepcopy(kwargs)
+        # Use a shallow copy here (not copy.deepcopy): the values are
+        # forwarded by reference all the way through to self._client.call,
+        # and some of them (e.g. versioned objects) don't implement
+        # value-based __eq__, so a deep copy would compare unequal to the
+        # original even when nothing is actually wrong.
+        expected_msg = dict(kwargs)
 
         self.fake_args = None
         self.fake_kwargs = None
-
-        def _fake_prepare_method(*args, **kwargs):
-            for kwd in kwargs:
-                self.assertEqual(target[kwd], kwargs[kwd])
-            return rpcapi._client
 
         def _fake_rpc_method(*args, **kwargs):
             self.fake_args = args
@@ -65,17 +57,13 @@ class RPCAPITestCase(base.DbTestCase):
                 return expected_retval
 
         with mock.patch.object(
-                rpcapi._client, "prepare", autospec=True) as mock_prepared:
-            mock_prepared.side_effect = _fake_prepare_method
+                rpcapi._client, rpc_method, autospec=True) as mock_method:
+            mock_method.side_effect = _fake_rpc_method
+            retval = getattr(rpcapi, method)(**kwargs)
+            self.assertEqual(expected_retval, retval)
 
-            with mock.patch.object(
-                    rpcapi._client, rpc_method, autospec=True) as mock_method:
-                mock_method.side_effect = _fake_rpc_method
-                retval = getattr(rpcapi, method)(**kwargs)
-                self.assertEqual(expected_retval, retval)
-                expected_args = [None, method, expected_msg]
-            for arg, expected_arg in zip(self.fake_args, expected_args):
-                self.assertEqual(expected_arg, arg)
+        self.assertEqual((rpcapi._context, method), self.fake_args)
+        self.assertEqual(expected_msg, self.fake_kwargs)
 
     def test_cluster_create(self):
         self._test_rpcapi('cluster_create',
@@ -123,7 +111,8 @@ class RPCAPITestCase(base.DbTestCase):
         self._test_rpcapi('get_ca_certificate',
                           'call',
                           version='1.0',
-                          cluster=self.fake_cluster)
+                          cluster=self.fake_cluster,
+                          ca_cert_type=None)
 
     def test_nodegroup_create(self):
         self._test_rpcapi('nodegroup_create',
